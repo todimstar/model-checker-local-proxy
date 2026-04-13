@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>模型检测工具 - 本地代理版</title>
+<style>
+  :root{
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --text:#162235;
+    --muted:#627086;
+    --border:#dbe4f0;
+    --primary:#2f6bff;
+    --primary-dark:#1f55d8;
+    --success:#0f9f6e;
+    --warn:#cb8f00;
+    --danger:#d53d58;
+    --shadow:0 18px 40px rgba(24,39,75,.08);
+  }
+
+  *{box-sizing:border-box}
+
+  body{
+    margin:0;
+    font-family:"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(circle at top right, rgba(47,107,255,.10), transparent 28%),
+      linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+  }
+
+  .page{max-width:1160px;margin:0 auto;padding:28px 20px 40px}
+  .hero,.section-head,.actions,.toolbar{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  .hero{align-items:flex-start;margin-bottom:18px}
+  .eyebrow{margin:0 0 8px;color:var(--primary);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  h1,h2,h3{margin:0}
+  h1{font-size:32px;line-height:1.15;margin-bottom:10px}
+  .subtitle{margin:0;max-width:760px;color:var(--muted);line-height:1.7}
+  .tip{padding:11px 15px;border-radius:999px;background:rgba(47,107,255,.08);color:var(--primary-dark);font-size:13px;font-weight:700}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+  .grid,.meta-grid,.model-list{display:grid;gap:16px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .meta-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .model-list{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:12px}
+  label span{display:block;margin-bottom:8px;font-size:14px;font-weight:700}
+  input{width:100%;padding:12px 14px;border:1px solid #d2dbea;border-radius:14px;background:#fff;color:var(--text);font-size:14px;outline:none;transition:border-color .18s ease,box-shadow .18s ease}
+  input:focus{border-color:rgba(47,107,255,.7);box-shadow:0 0 0 4px rgba(47,107,255,.12)}
+  .inline-input{display:flex;gap:10px}
+  .inline-input input{flex:1}
+  .helper{margin-top:8px;color:var(--muted);font-size:12px;line-height:1.6}
+  button{border:none;border-radius:14px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .18s ease,opacity .18s ease,background .18s ease;background:var(--primary);color:#fff}
+  button:hover{transform:translateY(-1px)}
+  button:disabled{opacity:.65;cursor:not-allowed;transform:none}
+  .secondary{background:#edf3ff;color:var(--primary-dark)}
+  .ghost{background:#f4f6fa;color:var(--text)}
+  .badge{display:inline-flex;align-items:center;justify-content:center;min-width:92px;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700}
+  .badge.pending,.badge.loading{background:#eef3ff;color:#355ed8}
+  .badge.success{background:#eaf8f2;color:var(--success)}
+  .badge.warn{background:#fff5dc;color:var(--warn)}
+  .badge.error{background:#ffe9ee;color:var(--danger)}
+  .meta-item{padding:16px;border-radius:18px;background:#f8faff;border:1px solid #e5ebf4;min-height:100px}
+  .meta-item small{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
+  .meta-item strong{display:block;font-size:15px;line-height:1.6;word-break:break-word}
+  .empty{padding:18px;text-align:center;color:var(--muted);background:#f8faff;border:1px dashed #d6dfeb;border-radius:18px}
+  .model-card{padding:16px;border-radius:18px;border:1px solid #e4ebf5;background:linear-gradient(180deg,#fff 0%,#f8fbff 100%)}
+  .model-index{color:var(--primary);font-size:12px;font-weight:700;margin-bottom:10px}
+  .model-title{font-size:16px;font-weight:800;line-height:1.5;word-break:break-word;margin-bottom:10px}
+  .model-meta{color:var(--muted);font-size:13px;line-height:1.8}
+  pre{margin:12px 0 0;padding:16px;border-radius:16px;background:#0f1728;color:#d9e5ff;white-space:pre-wrap;word-break:break-word;overflow:auto;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  @media (max-width:860px){
+    .grid,.meta-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Local Proxy /models</p>
+      <h1>模型检测工具（本地代理版）</h1>
+      <p class="subtitle">通过本地 <code>localhost</code> 代理转发模型接口请求，避免浏览器直接跨域失败。先双击 <code>start.bat</code>，再在打开的页面里检测模型。</p>
+    </div>
+    <div class="tip">无需 Node 依赖，Windows 自带 PowerShell 即可运行</div>
+  </header>
+
+  <section class="card">
+    <div class="grid">
+      <label>
+        <span>API Base URL</span>
+        <input id="base" placeholder="例如 https://example.com/v1 或 https://example.com/v1/models" autocomplete="off"/>
+        <div class="helper">支持直接粘贴到 <code>/v1</code> 或 <code>/v1/models</code>，页面会自动规范化。</div>
+      </label>
+
+      <label>
+        <span>API Key（可选）</span>
+        <div class="inline-input">
+          <input id="key" type="password" placeholder="sk-..." autocomplete="new-password" autocapitalize="off" spellcheck="false"/>
+          <button id="toggleKey" class="secondary" type="button">显示</button>
+        </div>
+        <div class="helper">不会写入 localStorage；页面初始化、清空或关闭后会清掉输入框里的 Key。</div>
+      </label>
+
+      <label>
+        <span>超时（秒）</span>
+        <input id="timeout" type="number" min="3" max="120" value="20"/>
+        <div class="helper">如果远端接口较慢，可以把超时调大一点。</div>
+      </label>
+
+      <label>
+        <span>本地代理地址</span>
+        <input id="proxyOrigin" value="" readonly/>
+        <div class="helper">由 <code>start.bat</code> 自动打开页面，正常情况下这里会显示当前本地服务地址。</div>
+      </label>
+    </div>
+
+    <div class="actions" style="margin-top:18px">
+      <button id="btn" type="button">开始检测</button>
+      <button id="sample" class="secondary" type="button">填充示例</button>
+      <button id="clear" class="ghost" type="button">清空结果</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>检测概览</h2>
+      <span id="statusBadge" class="badge pending">等待检测</span>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <small>本地服务</small>
+        <strong id="localStatus">检查中...</strong>
+      </div>
+      <div class="meta-item">
+        <small>远端请求地址</small>
+        <strong id="reqUrl">--</strong>
+      </div>
+      <div class="meta-item">
+        <small>结果摘要</small>
+        <strong id="summary">尚未发起请求</strong>
+      </div>
+    </div>
+
+    <div id="statusText" class="helper">启动本地代理后点击“开始检测”。</div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>模型列表</h2>
+      <div class="toolbar">
+        <button id="copyModels" class="secondary" type="button">复制模型名</button>
+        <button id="copyJson" class="ghost" type="button">复制原始 JSON</button>
+      </div>
+    </div>
+
+    <div id="modelsEmpty" class="empty">检测完成后，这里会按卡片方式展示模型列表。</div>
+    <div id="models" class="model-list"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>原始响应</h2>
+      <button id="copyUrl" class="secondary" type="button">复制远端 URL</button>
+    </div>
+    <pre id="raw">暂无数据</pre>
+  </section>
+</div>
+
+<script>
+  const STORAGE_KEY = 'model-checker-local-proxy-settings-v1';
+
+  const elements = {
+    base: document.getElementById('base'),
+    key: document.getElementById('key'),
+    timeout: document.getElementById('timeout'),
+    proxyOrigin: document.getElementById('proxyOrigin'),
+    toggleKey: document.getElementById('toggleKey'),
+    btn: document.getElementById('btn'),
+    sample: document.getElementById('sample'),
+    clear: document.getElementById('clear'),
+    statusBadge: document.getElementById('statusBadge'),
+    statusText: document.getElementById('statusText'),
+    localStatus: document.getElementById('localStatus'),
+    reqUrl: document.getElementById('reqUrl'),
+    summary: document.getElementById('summary'),
+    models: document.getElementById('models'),
+    modelsEmpty: document.getElementById('modelsEmpty'),
+    raw: document.getElementById('raw'),
+    copyModels: document.getElementById('copyModels'),
+    copyJson: document.getElementById('copyJson'),
+    copyUrl: document.getElementById('copyUrl')
+  };
+
+  let lastJsonText = '';
+  let lastModelNames = [];
+  let lastRequestUrl = '';
+
+  function normalizeBaseUrl(value) {
+    const trimmed = value.trim();
+    if (!trimmed) return '';
+    return trimmed.replace(/\/+$/, '').replace(/\/models$/i, '');
+  }
+
+  function getModelsUrl(base) {
+    const normalizedBase = normalizeBaseUrl(base);
+    return normalizedBase ? normalizedBase + '/models' : '';
+  }
+
+  function getTimeoutSeconds() {
+    const value = Math.round(Number(elements.timeout.value));
+    if (!Number.isFinite(value)) return 20;
+    return Math.min(120, Math.max(3, value));
+  }
+
+  function setStatus(state, text) {
+    const labels = {
+      pending: '等待检测',
+      loading: '请求中',
+      success: '检测成功',
+      warn: '需要关注',
+      error: '请求失败'
+    };
+
+    elements.statusBadge.className = `badge ${state}`;
+    elements.statusBadge.textContent = labels[state] || labels.pending;
+    elements.statusText.textContent = text;
+  }
+
+  function formatDate(value) {
+    if (value === null || value === undefined || value === '') return '时间未知';
+    const numeric = Number(value);
+    if (Number.isFinite(numeric) && numeric > 0) {
+      const date = new Date(numeric * 1000);
+      if (!Number.isNaN(date.getTime())) {
+        return date.toLocaleString('zh-CN', { hour12: false });
+      }
+    }
+    return String(value);
+  }
+
+  function extractModels(payload) {
+    const list = Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload?.models)
+        ? payload.models
+        : [];
+
+    return list
+      .filter(item => item && (item.id || item.name))
+      .map(item => ({
+        id: item.id || item.name,
+        owner: item.owned_by || item.owner || '未知归属',
+        object: item.object || 'model',
+        created: item.created ?? item.updated_at ?? null
+      }));
+  }
+
+  function updateCopyButtons() {
+    elements.copyModels.disabled = lastModelNames.length === 0;
+    elements.copyJson.disabled = !lastJsonText;
+    elements.copyUrl.disabled = !lastRequestUrl;
+  }
+
+  function renderModels(models, emptyText) {
+    lastModelNames = models.map(model => model.id);
+    elements.models.innerHTML = '';
+
+    if (!models.length) {
+      elements.modelsEmpty.textContent = emptyText || '当前响应中没有识别到模型数组。';
+      elements.modelsEmpty.style.display = 'block';
+      updateCopyButtons();
+      return;
+    }
+
+    elements.modelsEmpty.style.display = 'none';
+    const fragment = document.createDocumentFragment();
+
+    models.forEach((model, index) => {
+      const card = document.createElement('article');
+      card.className = 'model-card';
+
+      const order = document.createElement('div');
+      order.className = 'model-index';
+      order.textContent = `模型 ${String(index + 1).padStart(2, '0')}`;
+
+      const title = document.createElement('div');
+      title.className = 'model-title';
+      title.textContent = model.id;
+
+      const meta = document.createElement('div');
+      meta.className = 'model-meta';
+      meta.textContent = `归属：${model.owner}｜类型：${model.object}｜时间：${formatDate(model.created)}`;
+
+      card.appendChild(order);
+      card.appendChild(title);
+      card.appendChild(meta);
+      fragment.appendChild(card);
+    });
+
+    elements.models.appendChild(fragment);
+    updateCopyButtons();
+  }
+
+  function resetOutputs() {
+    lastJsonText = '';
+    lastModelNames = [];
+    lastRequestUrl = '';
+    elements.reqUrl.textContent = '--';
+    elements.summary.textContent = '尚未发起请求';
+    elements.raw.textContent = '暂无数据';
+    renderModels([], '检测完成后，这里会按卡片方式展示模型列表。');
+    setStatus('pending', '启动本地代理后点击“开始检测”。');
+    updateCopyButtons();
+  }
+
+  function clearSensitiveFields() {
+    elements.key.value = '';
+    elements.key.type = 'password';
+    elements.toggleKey.textContent = '显示';
+  }
+
+  function persistSettings() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        base: elements.base.value.trim(),
+        timeout: getTimeoutSeconds()
+      }));
+    } catch (_) {}
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      elements.base.value = saved.base || '';
+      elements.timeout.value = saved.timeout || 20;
+    } catch (_) {}
+  }
+
+  function fallbackCopy(text) {
+    const input = document.createElement('textarea');
+    input.value = text;
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+    document.body.appendChild(input);
+    input.focus();
+    input.select();
+    document.execCommand('copy');
+    input.remove();
+  }
+
+  async function copyText(text, trigger) {
+    if (!text) {
+      setStatus('warn', '当前没有可复制的内容。');
+      return;
+    }
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        fallbackCopy(text);
+      }
+
+      const previous = trigger.textContent;
+      trigger.textContent = '已复制';
+      setTimeout(() => { trigger.textContent = previous; }, 1200);
+    } catch (error) {
+      setStatus('warn', `复制失败：${error.message || error}`);
+    }
+  }
+
+  async function checkHealth() {
+    elements.proxyOrigin.value = window.location.origin;
+    try {
+      const response = await fetch('/health');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      elements.localStatus.textContent = `运行中（端口 ${data.port}）`;
+    } catch (error) {
+      elements.localStatus.textContent = '未连通';
+      setStatus('error', '当前页面未连接到本地代理，请重新双击 start.bat。');
+    }
+  }
+
+  async function detectModels() {
+    const base = elements.base.value.trim();
+    const key = elements.key.value.trim();
+    const timeout = getTimeoutSeconds();
+    const url = getModelsUrl(base);
+
+    persistSettings();
+
+    if (!url) {
+      elements.reqUrl.textContent = '--';
+      elements.summary.textContent = '缺少请求地址';
+      elements.raw.textContent = '请填写 Base URL。';
+      renderModels([], '请先填写 Base URL，再开始检测。');
+      setStatus('warn', '请填写 Base URL。');
+      return;
+    }
+
+    elements.btn.disabled = true;
+    elements.btn.textContent = '检测中...';
+    elements.reqUrl.textContent = url;
+    elements.summary.textContent = '请求进行中';
+    elements.raw.textContent = '本地代理转发中，请稍候...';
+    renderModels([], '本地代理转发中，请稍候...');
+    setStatus('loading', '正在通过本地代理转发请求。');
+
+    try {
+      const response = await fetch('/api/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base, key, timeout })
+      });
+
+      const text = await response.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch (_) {
+        data = null;
+      }
+
+      if (data && data.targetUrl) {
+        lastRequestUrl = data.targetUrl;
+        elements.reqUrl.textContent = data.targetUrl;
+      } else {
+        lastRequestUrl = url;
+      }
+
+      if (!response.ok) {
+        lastJsonText = text || '(空响应)';
+        elements.raw.textContent = lastJsonText;
+        elements.summary.textContent = '代理请求失败';
+        renderModels([], '本地代理已收到请求，但远端接口返回错误。');
+        setStatus('error', `请求失败：HTTP ${response.status}`);
+        return;
+      }
+
+      const payload = data && data.data ? data.data : data;
+      lastJsonText = payload ? JSON.stringify(payload, null, 2) : (text || '(空响应)');
+      elements.raw.textContent = lastJsonText;
+
+      const models = payload ? extractModels(payload) : [];
+      renderModels(models, '请求成功，但未识别到标准模型数组。');
+
+      if (models.length) {
+        elements.summary.textContent = `识别到 ${models.length} 个模型`;
+        setStatus('success', '模型列表获取成功。');
+      } else {
+        elements.summary.textContent = '请求成功，但结构不是常见模型列表';
+        setStatus('warn', '接口返回成功，但响应结构与常见 /models 格式不同。');
+      }
+    } catch (error) {
+      lastJsonText = `请求异常：${error.message || error}`;
+      elements.raw.textContent = lastJsonText;
+      elements.summary.textContent = '建议检查本地代理窗口日志';
+      renderModels([], '请求未完成，请查看本地代理窗口中的错误信息。');
+      setStatus('error', '请求异常，请检查网络、证书、地址或本地代理状态。');
+    } finally {
+      elements.btn.disabled = false;
+      elements.btn.textContent = '开始检测';
+      updateCopyButtons();
+    }
+  }
+
+  elements.btn.addEventListener('click', detectModels);
+  elements.sample.addEventListener('click', () => {
+    elements.base.value = 'https://example.com/v1';
+    elements.timeout.value = '20';
+    persistSettings();
+    setStatus('pending', '已填充示例地址，可直接点击“开始检测”。');
+  });
+  elements.clear.addEventListener('click', () => {
+    clearSensitiveFields();
+    resetOutputs();
+  });
+  elements.toggleKey.addEventListener('click', () => {
+    const isPassword = elements.key.type === 'password';
+    elements.key.type = isPassword ? 'text' : 'password';
+    elements.toggleKey.textContent = isPassword ? '隐藏' : '显示';
+  });
+  [elements.base, elements.timeout].forEach(input => {
+    input.addEventListener('input', persistSettings);
+  });
+  elements.copyModels.addEventListener('click', event => copyText(lastModelNames.join('\n'), event.currentTarget));
+  elements.copyJson.addEventListener('click', event => copyText(lastJsonText, event.currentTarget));
+  elements.copyUrl.addEventListener('click', event => copyText(lastRequestUrl, event.currentTarget));
+
+  loadSettings();
+  clearSensitiveFields();
+  resetOutputs();
+  checkHealth();
+  window.addEventListener('pagehide', clearSensitiveFields);
+</script>
+</body>
+</html>
